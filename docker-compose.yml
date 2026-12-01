@@ -73,20 +73,24 @@ services:
 
   flaresolverr:
     image: ghcr.io/thephaseless/byparr:latest
+    entrypoint: ["tini", "-s", "--", "/app/.venv/bin/uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8191", "--log-level", "info", "--limit-concurrency", "6"]
     volumes:
       - type: tmpfs
         target: /dev/shm
         tmpfs:
-          size: 536870912
+          size: 1073741824
     environment:
       - TZ=Pacific/Auckland
       - LOG_LEVEL=INFO
+      - BLOCK_MEDIA=true
+      - BROWSER_TIMEZONE=Pacific/Auckland
+      - BROWSER_LOCALE=en-US
     networks:
       - aether-net
     labels:
       - "com.docker.compose.project=${STACK_NAME}"
     healthcheck:
-      test: ["CMD", "curl", "-fsSL", "-o", "/dev/null", "http://localhost:8191/"]
+      test: ["CMD-SHELL", "curl -sS -o /dev/null --max-time 5 -w '%{http_code}\n' http://localhost:8191/ | grep -qxE '(200|301|302|307|308|503)'"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -102,7 +106,7 @@ services:
         condition: any
       resources:
         limits:
-          memory: 2G
+          memory: 4G
         reservations:
           memory: 256M
 
